@@ -6,7 +6,8 @@ namespace ConsumerComplaint.Infrastructure.Persistence;
 public enum DatabaseProviderType
 {
     SqlServer,
-    PostgreSql
+    PostgreSql,
+    Sqlite
 }
 
 public static class DatabaseConnectionHelper
@@ -16,6 +17,14 @@ public static class DatabaseConnectionHelper
         var explicitProvider = configuration["Database:Provider"];
         var databaseUrl = configuration["DATABASE_URL"] ?? Environment.GetEnvironmentVariable("DATABASE_URL");
         var defaultConn = configuration.GetConnectionString("DefaultConnection");
+
+        if (string.Equals(explicitProvider, "Sqlite", StringComparison.OrdinalIgnoreCase))
+        {
+            var sqliteConn = string.IsNullOrWhiteSpace(defaultConn) || defaultConn.Contains("localdb", StringComparison.OrdinalIgnoreCase)
+                ? "Data Source=App_Data/ConsumerComplaintDev.db"
+                : defaultConn;
+            return (DatabaseProviderType.Sqlite, sqliteConn);
+        }
 
         if (!string.IsNullOrWhiteSpace(databaseUrl) &&
             (databaseUrl.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||

@@ -27,6 +27,11 @@ public static class DependencyInjection
                     npgsql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorCodesToAdd: null);
                 });
             }
+            else if (provider == DatabaseProviderType.Sqlite)
+            {
+                Directory.CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), "App_Data"));
+                options.UseSqlite(connectionString);
+            }
             else
             {
                 options.UseSqlServer(connectionString, sql =>
