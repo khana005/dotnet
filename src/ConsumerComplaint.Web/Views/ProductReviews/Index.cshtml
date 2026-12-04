@@ -1,0 +1,52 @@
+@model ConsumerComplaint.Web.Models.ProductReviewsViewModel
+@{
+    ViewData["Title"] = "Product reviews";
+}
+<div class="row justify-content-center"><div class="col-lg-9">
+    <div class="mb-4">
+        <a class="small text-decoration-none" asp-controller="Home" asp-action="Index">← Portal home</a>
+        <span class="eyebrow d-block mt-3">CONSUMER FEEDBACK</span>
+        <h1 class="h2 mt-2">Product reviews</h1>
+        <p class="text-secondary">Product #@Model.ProductId · @Model.Reviews.Count review(s)</p>
+        @if (Model.Reviews.Count > 0)
+        {
+            <div class="status-pill">Average rating: @Model.AverageRating / 5</div>
+        }
+    </div>
+
+    @if (Model.Reviews.Count == 0)
+    {
+        <div class="portal-card mb-4"><p class="text-secondary mb-0">No reviews have been submitted for this product.</p></div>
+    }
+    else
+    {
+        @foreach (var review in Model.Reviews)
+        {
+            <article class="portal-card mb-3">
+                <div class="d-flex justify-content-between gap-3"><h2 class="h5 mb-1">@review.Title</h2><span class="status-pill">@review.Rating / 5</span></div>
+                <p class="mb-2" style="white-space: pre-wrap">@review.ReviewText</p>
+                <small class="text-secondary">@review.CreatedAtUtc.ToString("yyyy-MM-dd") UTC · @(review.WouldRecommend ? "Recommends this product" : "Does not recommend this product")</small>
+            </article>
+        }
+    }
+
+    @if (Model.ComplaintId.HasValue && User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.Consumer) && Model.ConsumerReview is null)
+    {
+        <section class="portal-card mt-4">
+            <h2 class="h5">Share your product experience</h2>
+            <p class="text-secondary">Reviews are tied to your complaint about this product. Your identity is not shown publicly.</p>
+            <form asp-action="Submit" asp-route-productId="@Model.ProductId" method="post">
+                <input type="hidden" name="ComplaintId" value="@Model.ComplaintId" />
+                <div class="mb-3"><label for="Rating" class="form-label">Rating</label><select name="Rating" id="Rating" class="form-select"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></div>
+                <div class="mb-3"><label for="Title" class="form-label">Review title</label><input name="Title" id="Title" class="form-control" minlength="3" maxlength="150" required /></div>
+                <div class="mb-3"><label for="ReviewText" class="form-label">Your review</label><textarea name="ReviewText" id="ReviewText" class="form-control" rows="4" minlength="10" maxlength="2000" required></textarea></div>
+                <div class="form-check mb-3"><input type="checkbox" name="WouldRecommend" value="true" class="form-check-input" id="recommendProduct" checked /><input type="hidden" name="WouldRecommend" value="false" /><label for="recommendProduct" class="form-check-label">I would recommend this product</label></div>
+                <button class="btn btn-primary" type="submit">Submit review</button>
+            </form>
+        </section>
+    }
+    else if (Model.ConsumerReview is not null)
+    {
+        <div class="alert alert-info mt-4">You have already reviewed this product.</div>
+    }
+</div></div>

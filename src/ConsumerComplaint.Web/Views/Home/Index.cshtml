@@ -1,0 +1,178 @@
+@using ConsumerComplaint.Application.DTOs
+@{
+    ViewData["Title"] = "Consumer Complaint & Product Feedback Portal";
+    var overview = ViewBag.Overview as PublicAnalyticsOverviewDto;
+    var categories = ViewBag.Categories as IReadOnlyList<CategoryDto> ?? Array.Empty<CategoryDto>();
+}
+
+<section class="portal-hero rounded-4 p-4 p-lg-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="eyebrow">CONSUMER PROTECTION, MADE CLEAR</span>
+            <h1 class="display-4 fw-bold mt-3">Your voice deserves a resolution.</h1>
+            <p class="lead text-secondary mt-3">Submit product or service complaints, attach verified evidence, track real-time SLA deadlines, and hold companies accountable.</p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.Admin))
+                    {
+                        <a class="btn btn-primary btn-lg" asp-controller="Admin" asp-action="Index">Open administration</a>
+                    }
+                    else if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.CompanyRepresentative))
+                    {
+                        <a class="btn btn-primary btn-lg" asp-controller="Company" asp-action="Index">Open company dashboard</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-primary btn-lg" asp-controller="Complaints" asp-action="Create">File a complaint</a>
+                        <a class="btn btn-outline-primary btn-lg" asp-controller="Complaints" asp-action="Index">My complaints</a>
+                    }
+                }
+                else
+                {
+                    <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create an account</a>
+                    <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Sign in</a>
+                }
+                <a class="btn btn-link btn-lg" asp-controller="Complaints" asp-action="Track">Track a complaint</a>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="hero-card">
+                <div class="hero-card-icon">SLA</div>
+                <h2 class="h4 mt-3">Automated SLA Escalation</h2>
+                <p class="text-secondary mb-3">Every case receives a unique reference number, QR receipt, and UTC service-level deadline monitored continuously by our background escalation engine.</p>
+                <div class="d-flex gap-3 small text-secondary border-top pt-3">
+                    <span><strong>Critical:</strong> 24h</span>
+                    <span><strong>High:</strong> 48h</span>
+                    <span><strong>Medium:</strong> 72h</span>
+                    <span><strong>Low:</strong> 120h</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (overview is not null)
+{
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <div>
+                <span class="eyebrow">LIVE PLATFORM METRICS (DEMO DATA INCLUDED)</span>
+                <h2 class="h4 mt-1 mb-0">Platform Snapshot</h2>
+            </div>
+            <a asp-controller="Home" asp-action="Analytics" class="text-decoration-none fw-semibold">Explore full analytics →</a>
+        </div>
+        <div class="row g-3">
+            <div class="col-6 col-md-3"><div class="metric-card h-100"><span class="metric-value">@overview.TotalComplaints</span><span class="metric-label">Total complaints</span></div></div>
+            <div class="col-6 col-md-3"><div class="metric-card h-100"><span class="metric-value text-success">@overview.ResolutionRatePercent.ToString("0.#")%</span><span class="metric-label">Resolution rate</span></div></div>
+            <div class="col-6 col-md-3"><div class="metric-card h-100"><span class="metric-value text-primary">@overview.SlaCompliancePercent.ToString("0.#")%</span><span class="metric-label">SLA compliance</span></div></div>
+            <div class="col-6 col-md-3"><div class="metric-card h-100"><span class="metric-value">@overview.VerifiedCompaniesCount</span><span class="metric-label">Verified companies</span></div></div>
+        </div>
+    </section>
+}
+
+<section class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="portal-feature h-100">
+            <span class="feature-number">01</span>
+            <h2 class="h5 mt-3">File with evidence</h2>
+            <p class="text-secondary mb-0">Select a verified company and product, describe what happened, and upload invoices, images, or video proof securely.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="portal-feature h-100">
+            <span class="feature-number">02</span>
+            <h2 class="h5 mt-3">Track &amp; communicate</h2>
+            <p class="text-secondary mb-0">Follow every milestone on the visual timeline, chat with company representatives, and download your QR-coded PDF acknowledgement.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="portal-feature h-100">
+            <span class="feature-number">03</span>
+            <h2 class="h5 mt-3">Escalate &amp; rate</h2>
+            <p class="text-secondary mb-0">Unresolved cases automatically escalate on SLA expiry. Rate resolutions and submit verified product reviews once addressed.</p>
+        </div>
+    </div>
+</section>
+
+@if (categories.Count > 0)
+{
+    <section class="mb-5">
+        <span class="eyebrow">SUPPORTED CATEGORIES</span>
+        <h2 class="h4 mt-1 mb-3">Complaint Categories</h2>
+        <div class="row g-3">
+            @foreach (var cat in categories)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="portal-card h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h3 class="h6 mb-0">@cat.Name</h3>
+                            @if (cat.IsMedTechCategory)
+                            {
+                                <span class="badge text-bg-info">MedTech</span>
+                            }
+                        </div>
+                        <p class="small text-secondary mb-0">@cat.Description</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<section class="mb-5">
+    <span class="eyebrow">TESTIMONIALS (DEMO DATA)</span>
+    <h2 class="h4 mt-1 mb-3">Illustrative Consumer Experiences</h2>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <p class="small text-secondary mb-3">"Filing with my invoice PDF took two minutes, and the SLA countdown kept the support team accountable until my refund arrived."</p>
+                <div class="fw-semibold small">Aarav M. <span class="text-secondary fw-normal">· Demo Consumer</span></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <p class="small text-secondary mb-3">"Our QA engineers use the internal notes and corrective action logs to track batch defects without exposing private drafts to customers."</p>
+                <div class="fw-semibold small">Dr. Priya N. <span class="text-secondary fw-normal">· Demo MedTech Rep</span></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <p class="small text-secondary mb-3">"Automatic escalation alerts immediately highlight overdue tickets so administrators can step in before issues stall."</p>
+                <div class="fw-semibold small">Platform Admin <span class="text-secondary fw-normal">· Demo Oversight</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="portal-card mb-5">
+    <h2 class="h4 mb-3">Frequently Asked Questions</h2>
+    <div class="accordion accordion-flush" id="faqAccordion">
+        <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">How does SLA-based automatic escalation work?</button></h3>
+            <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary small">A background service evaluates open complaints in UTC on a scheduled interval. When an unresolved complaint passes its SLA deadline, it automatically escalates through Representative, Senior Manager, and Platform Administrator levels and records an immutable escalation entry.</div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">Are public analytics and tracking pages safe for consumer privacy?</button></h3>
+            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary small">Yes. Public tracking only shows non-PII status milestones, and public analytics aggregate anonymized counts. Internal company notes and evidence attachments are strictly restricted to authorized roles.</div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">Does the MedTech category replace regulatory vigilance reporting?</button></h3>
+            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary small">No. MedTech fields (device model, batch/lot, manufacturer, incident severity) support internal product quality tracking only and do not replace mandatory statutory or regulatory reporting.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="track-banner rounded-4 p-4 p-lg-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+    <div>
+        <h2 class="h3 mb-2">Already have a reference number?</h2>
+        <p class="mb-0 text-secondary">Check the latest public status and timeline without signing in.</p>
+    </div>
+    <a class="btn btn-outline-primary btn-lg flex-shrink-0" asp-controller="Complaints" asp-action="Track">Track complaint →</a>
+</section>

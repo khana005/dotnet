@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/out/
+**/App_Data/
+**/.vs/
+**/.vscode/
+**/.git/
+**/TestResults/
+tests/
+docs/
+.env
+.env.*
+*.user
+*.suo
+*.db

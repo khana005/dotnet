@@ -1,0 +1,107 @@
+@model ConsumerComplaint.Web.Models.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Administration";
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+    <div>
+        <span class="eyebrow">PLATFORM OVERSIGHT</span>
+        <h1 class="h2 mt-2 mb-1">Administration</h1>
+        <p class="text-secondary mb-0">Monitor consumer cases, SLA compliance, escalations, companies, and audit trails.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" asp-action="Companies">Companies (@Model.Dashboard.PendingCompanyVerifications pending)</a>
+        <a class="btn btn-outline-primary btn-sm" asp-action="Users">Users</a>
+        <a class="btn btn-outline-primary btn-sm" asp-action="SlaPolicies">SLA Policies</a>
+        <a class="btn btn-outline-primary btn-sm" asp-action="AuditLogs">Audit Logs</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="ExportCsv">Export CSV</a>
+        <form asp-action="TriggerSlaScan" method="post" class="d-inline">
+            <button type="submit" class="btn btn-primary btn-sm">Run SLA Escalation Scan</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.Dashboard.TotalUsers</span><span class="metric-label">Users</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.Dashboard.TotalComplaints</span><span class="metric-label">Complaints</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value text-danger">@Model.Dashboard.OverdueComplaints</span><span class="metric-label">Overdue</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.Dashboard.EscalatedComplaints</span><span class="metric-label">Escalated</span></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <section class="portal-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Overdue complaints</h2>
+                <span class="status-pill">SLA @Model.Dashboard.OverallSlaCompliancePercent.ToString("0.#")%</span>
+            </div>
+            @if (Model.Dashboard.OverdueList.Count == 0)
+            {
+                <p class="text-secondary mb-0">There are no overdue complaints.</p>
+            }
+            else
+            {
+                @foreach (var complaint in Model.Dashboard.OverdueList)
+                {
+                    <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+                        <div>
+                            <strong>@complaint.ReferenceNumber</strong> · @complaint.Title
+                            <div class="small text-secondary">@complaint.CompanyName · due @complaint.SlaDeadlineUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                        </div>
+                        <a class="flex-shrink-0" asp-controller="Complaints" asp-action="Details" asp-route-id="@complaint.Id">Review</a>
+                    </div>
+                }
+            }
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="portal-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Recent escalations</h2>
+                @if (Model.Dashboard.LastSlaScanUtc.HasValue)
+                {
+                    <span class="small text-secondary">Last scan: @Model.Dashboard.LastSlaScanUtc.Value.ToString("HH:mm:ss") UTC</span>
+                }
+            </div>
+            @if (Model.Dashboard.RecentEscalations.Count == 0)
+            {
+                <p class="text-secondary mb-0">No recent escalations.</p>
+            }
+            else
+            {
+                @foreach (var escalation in Model.Dashboard.RecentEscalations.Take(6))
+                {
+                    <div class="py-2 border-bottom">
+                        <strong>@escalation.ToLevel</strong>
+                        <span class="badge @(escalation.IsAutomatic ? "text-bg-warning" : "text-bg-secondary") ms-1">@(escalation.IsAutomatic ? "Auto SLA" : "Manual")</span>
+                        <div class="small text-secondary">@escalation.EscalatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                        <div class="small">@escalation.Reason</div>
+                    </div>
+                }
+            }
+        </section>
+    </div>
+</div>
+
+<section class="portal-card p-0 overflow-hidden">
+    <div class="p-3 border-bottom"><h2 class="h5 mb-0">All complaints</h2></div>
+    <form method="get" class="p-3 border-bottom"><div class="row g-2">
+        <div class="col-md-8"><input name="Search" value="@Context.Request.Query["Search"]" class="form-control" placeholder="Search reference, product, or company" /></div>
+        <div class="col-md-3"><select name="Status" class="form-select" asp-items="Html.GetEnumSelectList<ConsumerComplaint.Domain.Enums.ComplaintStatus>()"><option value="">All statuses</option></select></div>
+        <div class="col-md-1 d-grid"><button class="btn btn-outline-primary" type="submit">Go</button></div>
+    </div></form>
+    @if (Model.Complaints.Items.Count == 0)
+    {
+        <p class="p-4 text-secondary mb-0">No complaints match this filter.</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Reference</th><th>Consumer</th><th>Company</th><th>Issue</th><th>Status</th><th>Priority</th><th></th></tr></thead>
+            <tbody>@foreach (var complaint in Model.Complaints.Items)
+            {
+                <tr><td class="fw-semibold">@complaint.ReferenceNumber</td><td>@complaint.ConsumerName</td><td>@complaint.CompanyName</td><td>@complaint.Title</td><td><span class="status-pill status-@complaint.Status.ToString().ToLowerInvariant()">@complaint.Status</span></td><td>@complaint.Priority</td><td><a asp-controller="Complaints" asp-action="Details" asp-route-id="@complaint.Id">Open</a></td></tr>
+            }</tbody>
+        </table></div>
+    }
+</section>

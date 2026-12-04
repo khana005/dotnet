@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ConsumerComplaint.API/ConsumerComplaint.API.csproj" />
+    <Project Path="src/ConsumerComplaint.Application/ConsumerComplaint.Application.csproj" />
+    <Project Path="src/ConsumerComplaint.Domain/ConsumerComplaint.Domain.csproj" />
+    <Project Path="src/ConsumerComplaint.Infrastructure/ConsumerComplaint.Infrastructure.csproj" />
+    <Project Path="src/ConsumerComplaint.PostgresMigrations/ConsumerComplaint.PostgresMigrations.csproj" />
+    <Project Path="src/ConsumerComplaint.Web/ConsumerComplaint.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ConsumerComplaint.IntegrationTests/ConsumerComplaint.IntegrationTests.csproj" />
+    <Project Path="tests/ConsumerComplaint.UnitTests/ConsumerComplaint.UnitTests.csproj" />
+  </Folder>
+</Solution>

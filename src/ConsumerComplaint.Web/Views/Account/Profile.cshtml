@@ -1,0 +1,24 @@
+@model ConsumerComplaint.Web.Models.ProfileEditViewModel
+@{
+    ViewData["Title"] = "My profile";
+}
+<div class="row justify-content-center"><div class="col-lg-8">
+    <div class="mb-4"><span class="eyebrow">ACCOUNT SETTINGS</span><h1 class="h2 mt-2">My profile</h1><p class="text-secondary">Keep your contact details current for complaint follow-up.</p></div>
+    <form asp-action="Profile" method="post" class="portal-card p-4 p-md-5">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-3"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" readonly /></div>
+        <div class="mb-3"><label asp-for="FullName" class="form-label">Full name</label><input asp-for="FullName" class="form-control" autocomplete="name" /><span asp-validation-for="FullName" class="text-danger"></span></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label">Phone</label><input asp-for="PhoneNumber" class="form-control" autocomplete="tel" /><span asp-validation-for="PhoneNumber" class="text-danger"></span></div>
+            <div class="col-md-6"><label asp-for="PreferredLanguage" class="form-label">Preferred language</label><input asp-for="PreferredLanguage" class="form-control" /></div>
+            <div class="col-12"><label asp-for="AddressLine" class="form-label">Address</label><input asp-for="AddressLine" class="form-control" autocomplete="street-address" /></div>
+            <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" autocomplete="address-level2" /></div>
+            <div class="col-md-4"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" autocomplete="address-level1" /></div>
+            <div class="col-md-4"><label asp-for="PostalCode" class="form-label">Postal code</label><input asp-for="PostalCode" class="form-control" autocomplete="postal-code" /></div>
+        </div>
+        <button class="btn btn-primary mt-4" type="submit">Save profile</button>
+    </form>
+</div></div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

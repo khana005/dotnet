@@ -1,0 +1,72 @@
+@model ConsumerComplaint.Application.DTOs.LoginRequestDto
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    ViewData["Title"] = "Sign in";
+    var showDemoHints = HostEnv.IsDevelopment() || Config.GetValue<bool>("SeedDemoData:ShowLoginHints");
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-5 col-md-7">
+        <div class="portal-card p-4 p-md-5">
+            <span class="eyebrow">WELCOME BACK</span>
+            <h1 class="h2 mt-2 mb-1">Sign in</h1>
+            <p class="text-secondary mb-4">Access your complaints and updates.</p>
+            <form asp-action="Login" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Email address</label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" id="loginEmail" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="current-password" id="loginPassword" />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label">Keep me signed in</label>
+                </div>
+                <button class="btn btn-primary btn-lg w-100" type="submit">Sign in</button>
+            </form>
+            <p class="text-center text-secondary mt-4 mb-0">New here? <a asp-action="Register">Create an account</a></p>
+
+            @if (showDemoHints)
+            {
+                <hr class="my-4" />
+                <div class="small">
+                    <div class="fw-semibold text-secondary mb-2">Seeded Demo Accounts (Demo Mode Only)</div>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillDemo('consumer@consumerportal.demo', 'Consumer@Demo123!')">
+                            <strong>Consumer:</strong> consumer@consumerportal.demo
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillDemo('rep.apex@consumerportal.demo', 'Company@Demo123!')">
+                            <strong>Company Rep (Apex):</strong> rep.apex@consumerportal.demo
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillDemo('rep.medcore@consumerportal.demo', 'Company@Demo123!')">
+                            <strong>Company Rep (MedCore):</strong> rep.medcore@consumerportal.demo
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="fillDemo('admin@consumerportal.demo', 'Admin@Demo123!')">
+                            <strong>Administrator:</strong> admin@consumerportal.demo
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (showDemoHints)
+    {
+        <script>
+            function fillDemo(email, password) {
+                document.getElementById('loginEmail').value = email;
+                document.getElementById('loginPassword').value = password;
+            }
+        </script>
+    }
+}

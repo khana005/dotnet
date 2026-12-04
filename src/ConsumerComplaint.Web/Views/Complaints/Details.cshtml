@@ -1,0 +1,244 @@
+
+
+
+
+
+
+
+
+@model ConsumerComplaint.Application.DTOs.ComplaintDetailDto
+@using ConsumerComplaint.Domain.Enums
+@{
+    ViewData["Title"] = Model.ReferenceNumber;
+    var isConsumer = User.IsInRole(UserRoles.Consumer);
+    var isStaff = User.IsInRole(UserRoles.CompanyRepresentative) || User.IsInRole(UserRoles.Admin);
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+    <div>
+        @if (User.IsInRole(UserRoles.Admin))
+        {
+            <a class="small text-decoration-none" asp-controller="Admin" asp-action="Index">← Administration</a>
+        }
+        else if (User.IsInRole(UserRoles.CompanyRepresentative))
+        {
+            <a class="small text-decoration-none" asp-controller="Company" asp-action="Cases">← Complaint queue</a>
+        }
+        else
+        {
+            <a class="small text-decoration-none" asp-action="Index">← My complaints</a>
+        }
+        <div class="eyebrow mt-3">@Model.ReferenceNumber</div>
+        <h1 class="h2 mt-2 mb-2">@Model.Title</h1>
+        <span class="status-pill status-@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span>
+        <span class="text-secondary ms-2">@Model.Priority priority · @Model.CompanyName</span>
+    </div>
+    <div class="portal-card text-md-end">
+        <div class="small text-secondary">SLA deadline (UTC)</div>
+        <div class="fw-semibold">@Model.SlaDeadlineUtc.ToString("yyyy-MM-dd HH:mm")</div>
+        <div class="small text-secondary mt-2">Product: @Model.ProductName</div>
+        <div class="small text-secondary">Category: @Model.CategoryName</div>
+        <div class="small text-secondary">Escalation: @Model.EscalationLevel</div>
+        <div class="mt-3 d-flex justify-content-md-end align-items-center gap-2">
+            <a class="btn btn-outline-primary btn-sm" asp-action="DownloadPdf" asp-route-id="@Model.Id">Download Acknowledgement PDF</a>
+        </div>
+        @if (ViewBag.QrSvg is string qrSvg)
+        {
+            <div class="mt-2 d-inline-block border rounded p-1 bg-white" style="width:92px;height:92px;" title="Scan to track @Model.ReferenceNumber">
+                @Html.Raw(qrSvg.Replace("<svg ", "<svg style=\"width:100%;height:100%;\" "))
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="portal-card mb-4">
+            <h2 class="h5">Complaint details</h2>
+            <p class="mb-3" style="white-space: pre-wrap">@Model.Description</p>
+            @if (isConsumer && Model.Status is (ComplaintStatus.ResolutionProposed or ComplaintStatus.Resolved or ComplaintStatus.Closed))
+            {
+                <a asp-controller="ProductReviews" asp-action="Index" asp-route-productId="@Model.ProductId" asp-route-complaintId="@Model.Id">Read or write product reviews</a>
+            }
+            else
+            {
+                <a asp-controller="ProductReviews" asp-action="Index" asp-route-productId="@Model.ProductId">Read product reviews</a>
+            }
+            <div class="small text-secondary">Submitted @Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC · Purchase date @Model.PurchaseDate.ToString("yyyy-MM-dd")</div>
+            @if (Model.IsMedTechCategory || !string.IsNullOrWhiteSpace(Model.DeviceModel))
+            {
+                <div class="alert alert-info mt-3 mb-2 small">
+                    <strong>MedTech Device Monitoring:</strong>
+                    Model: @(Model.DeviceModel ?? "N/A") · Batch/Lot: @(Model.BatchLotNumber ?? "N/A") · Manufacturer: @(Model.ManufacturerName ?? "N/A") · Severity: @Model.IncidentSeverity
+                    <div class="text-secondary mt-1">Internal quality tracking only — does not replace mandatory regulatory vigilance reporting.</div>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ResolutionSummary))
+            {
+                <div class="alert alert-success mt-3 mb-0"><strong>Resolution:</strong> @Model.ResolutionSummary</div>
+            }
+        </section>
+
+        <section class="portal-card mb-4">
+            <h2 class="h5 mb-3">Conversation</h2>
+            @if (Model.Messages.Count == 0)
+            {
+                <p class="text-secondary">No messages yet.</p>
+            }
+            @foreach (var message in Model.Messages)
+            {
+                <div class="message-bubble mb-2">
+                    <div class="d-flex justify-content-between gap-2">
+                        <strong>@message.SenderName <span class="text-secondary fw-normal">· @message.SenderRole</span></strong>
+                        <span class="small text-secondary">@message.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</span>
+                    </div>
+                    @if (message.IsInternalNote)
+                    {
+                        <span class="badge text-bg-warning mt-2">Internal note</span>
+                    }
+                    <div class="mt-2" style="white-space: pre-wrap">@message.MessageText</div>
+                </div>
+            }
+            <form asp-action="AddMessage" asp-route-id="@Model.Id" method="post" class="mt-3">
+                <label for="MessageText" class="form-label">Add a message</label>
+                <textarea id="MessageText" name="MessageText" class="form-control" rows="3" minlength="2" maxlength="2000" required></textarea>
+                @if (isStaff)
+                {
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="IsInternalNote" value="true" id="internalNote" />
+                        <label class="form-check-label" for="internalNote">Internal note (not visible to consumer)</label>
+                    </div>
+                }
+                <button class="btn btn-primary mt-3" type="submit">Send message</button>
+            </form>
+        </section>
+
+        <section class="portal-card mb-4">
+            <h2 class="h5 mb-3">Supporting files</h2>
+            @if (Model.Attachments.Count == 0)
+            {
+                <p class="text-secondary">No files attached.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var attachment in Model.Attachments)
+                    {
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>@attachment.OriginalFileName <small class="text-secondary">· @Math.Ceiling(attachment.FileSizeBytes / 1024d) KB</small></span>
+                            <a asp-action="DownloadAttachment" asp-route-id="@attachment.Id">Download</a>
+                        </li>
+                    }
+                </ul>
+            }
+            <form asp-action="AddAttachment" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="row g-2 mt-3">
+                <div class="col-md-7"><input class="form-control" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4" required /></div>
+                <div class="col-md-3">
+                    <select class="form-select" name="type">
+                        @foreach (var type in Html.GetEnumSelectList<AttachmentType>())
+                        {
+                            <option value="@type.Value">@type.Text</option>
+                        }
+                    </select>
+                </div>
+                @if (isStaff)
+                {
+                    <div class="col-md-2 form-check align-self-center"><input type="checkbox" name="isInternalOnly" value="true" class="form-check-input" id="internalFile" /><label for="internalFile" class="form-check-label small">Internal</label></div>
+                }
+                <div class="col-12"><button class="btn btn-outline-primary" type="submit">Upload file</button></div>
+            </form>
+        </section>
+
+        <section class="portal-card">
+            <h2 class="h5 mb-3">Status history</h2>
+            @foreach (var item in Model.Timeline)
+            {
+                <div class="timeline-item">
+                    <div class="fw-semibold">@item.ToStatus <span class="text-secondary fw-normal">by @item.ActorRole</span></div>
+                    <div class="small text-secondary">@item.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                    @if (!string.IsNullOrWhiteSpace(item.Comments))
+                    {
+                        <div class="mt-1">@item.Comments</div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+
+    <aside class="col-lg-4">
+        @if (isStaff && Model.AllowedNextStatuses.Count > 0)
+        {
+            <div class="portal-card mb-4">
+                <h2 class="h5">Update progress</h2>
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                    <label for="NewStatus" class="form-label">New status</label>
+                    <select name="NewStatus" id="NewStatus" class="form-select mb-3">
+                        @foreach (var next in Model.AllowedNextStatuses)
+                        {
+                            <option value="@((int)next)">@next</option>
+                        }
+                    </select>
+                    <label for="StatusComments" class="form-label">Update for the consumer</label>
+                    <textarea id="StatusComments" name="Comments" class="form-control mb-3" rows="3" maxlength="1500"></textarea>
+                    <button class="btn btn-primary w-100" type="submit">Update status</button>
+                </form>
+            </div>
+            @if (Model.Status is not (ComplaintStatus.Resolved or ComplaintStatus.Closed or ComplaintStatus.Rejected))
+            {
+                <div class="portal-card mb-4">
+                    <h2 class="h5">Record a resolution</h2>
+                    <form asp-action="Resolve" asp-route-id="@Model.Id" method="post">
+                        <label for="ResolutionSummary" class="form-label">Resolution summary</label>
+                        <textarea id="ResolutionSummary" name="ResolutionSummary" class="form-control mb-3" rows="3" minlength="10" maxlength="2000" required></textarea>
+                        <div class="form-check mb-3"><input type="checkbox" name="MarkFinalResolved" value="true" class="form-check-input" id="finalResolved" checked /><input type="hidden" name="MarkFinalResolved" value="false" /><label class="form-check-label" for="finalResolved">Mark as resolved</label></div>
+                        <button class="btn btn-outline-primary w-100" type="submit">Submit resolution</button>
+                    </form>
+                </div>
+            }
+        }
+
+        @if (isConsumer && Model.Feedback is null && Model.Status is (ComplaintStatus.ResolutionProposed or ComplaintStatus.Resolved or ComplaintStatus.Closed))
+        {
+            <div class="portal-card mb-4">
+                <h2 class="h5">Rate this resolution</h2>
+                <form asp-action="Feedback" asp-route-id="@Model.Id" method="post">
+                    <label for="Rating" class="form-label">Overall rating</label>
+                    <select id="Rating" name="Rating" class="form-select mb-3">
+                        <option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option>
+                    </select>
+                    <label for="ResponseSpeedRating" class="form-label">Response speed</label>
+                    <select id="ResponseSpeedRating" name="ResponseSpeedRating" class="form-select mb-3">
+                        <option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option>
+                    </select>
+                    <label for="FeedbackComments" class="form-label">Comments</label>
+                    <textarea id="FeedbackComments" name="Comments" class="form-control mb-3" rows="3" maxlength="1500"></textarea>
+                    <div class="form-check mb-3"><input type="checkbox" name="WouldRecommend" value="true" class="form-check-input" id="recommend" checked /><input type="hidden" name="WouldRecommend" value="false" /><label for="recommend" class="form-check-label">I would recommend this company</label></div>
+                    <button class="btn btn-primary w-100" type="submit">Submit feedback</button>
+                </form>
+            </div>
+        }
+        @if (isConsumer && Model.Status is (ComplaintStatus.Resolved or ComplaintStatus.Closed or ComplaintStatus.Rejected or ComplaintStatus.ResolutionProposed))
+        {
+            <div class="portal-card mb-4">
+                <h2 class="h5">Still unresolved?</h2>
+                <form asp-action="Reopen" asp-route-id="@Model.Id" method="post">
+                    <label for="ReopenReason" class="form-label">Tell us why</label>
+                    <textarea id="ReopenReason" name="Reason" class="form-control mb-3" rows="3" minlength="10" maxlength="1000" required></textarea>
+                    <button class="btn btn-outline-primary w-100" type="submit">Reopen complaint</button>
+                </form>
+            </div>
+        }
+        @if (Model.Status is not (ComplaintStatus.Resolved or ComplaintStatus.Closed or ComplaintStatus.Rejected))
+        {
+            <div class="portal-card">
+                <h2 class="h5">Request escalation</h2>
+                <p class="small text-secondary">If this issue remains unresolved, explain why it needs further review.</p>
+                <form asp-action="Escalate" asp-route-id="@Model.Id" method="post">
+                    <label for="EscalateReason" class="form-label">Reason</label>
+                    <textarea id="EscalateReason" name="Reason" class="form-control mb-3" rows="3" minlength="10" maxlength="1000" required></textarea>
+                    <button class="btn btn-outline-danger w-100" type="submit">Escalate</button>
+                </form>
+            </div>
+        }
+    </aside>
+</div>

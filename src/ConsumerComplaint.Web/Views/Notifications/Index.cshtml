@@ -1,0 +1,45 @@
+@model IReadOnlyList<ConsumerComplaint.Application.DTOs.NotificationDto>
+@{
+    ViewData["Title"] = "Notifications";
+}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div><span class="eyebrow">UPDATES</span><h1 class="h2 mt-2 mb-1">Notifications</h1><p class="text-secondary mb-0">@ViewBag.UnreadCount unread</p></div>
+    @if (ViewBag.UnreadCount > 0)
+    {
+        <form asp-action="MarkAllRead" method="post"><button class="btn btn-outline-primary" type="submit">Mark all as read</button></form>
+    }
+</div>
+<div class="portal-card p-0 overflow-hidden">
+    @if (Model.Count == 0)
+    {
+        <div class="p-5 text-center text-secondary">No notifications to display.</div>
+    }
+    else
+    {
+        <div class="list-group list-group-flush">
+            @foreach (var notification in Model)
+            {
+                <article class="list-group-item p-3 @(notification.IsRead ? "" : "bg-light")">
+                    <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+                        <div>
+                            <h2 class="h6 mb-1">@notification.Title @if (!notification.IsRead) { <span class="badge text-bg-primary">New</span> }</h2>
+                            <p class="mb-1">@notification.Message</p>
+                            <small class="text-secondary">@notification.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
+                            @if (notification.ComplaintId.HasValue)
+                            {
+                                <a class="small ms-2" asp-controller="Complaints" asp-action="Details" asp-route-id="@notification.ComplaintId">View complaint</a>
+                            }
+                        </div>
+                        @if (!notification.IsRead)
+                        {
+                            <form asp-action="MarkRead" method="post" class="flex-shrink-0 align-self-start">
+                                <input type="hidden" name="id" value="@notification.Id" />
+                                <button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button>
+                            </form>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

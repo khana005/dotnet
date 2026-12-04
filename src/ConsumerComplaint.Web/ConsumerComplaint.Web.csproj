@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConsumerComplaint.Application\ConsumerComplaint.Application.csproj" />
+    <ProjectReference Include="..\ConsumerComplaint.Domain\ConsumerComplaint.Domain.csproj" />
+    <ProjectReference Include="..\ConsumerComplaint.Infrastructure\ConsumerComplaint.Infrastructure.csproj" />
+    <ProjectReference Include="..\ConsumerComplaint.PostgresMigrations\ConsumerComplaint.PostgresMigrations.csproj" />
+    <ProjectReference Include="..\ConsumerComplaint.API\ConsumerComplaint.API.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.*" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.*" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

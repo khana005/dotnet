@@ -1,0 +1,187 @@
+@model ConsumerComplaint.Application.DTOs.PublicAnalyticsOverviewDto
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Public Analytics";
+    var categories = ViewBag.Categories as IReadOnlyList<ConsumerComplaint.Application.DTOs.CategoryDto> ?? Array.Empty<ConsumerComplaint.Application.DTOs.CategoryDto>();
+    int? selectedCat = ViewBag.SelectedCategoryId;
+    int selectedMonths = ViewBag.SelectedMonths ?? 6;
+    var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+    <div>
+        <span class="eyebrow">PUBLIC QUALITY & SLA INSIGHTS</span>
+        <h1 class="h2 mt-2 mb-1">Public Complaint Analytics</h1>
+        <p class="text-secondary mb-0">Aggregated, anonymized metrics across consumer categories and verified companies.</p>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2">
+        <select name="categoryId" class="form-select w-auto">
+            <option value="">All Categories</option>
+            @foreach (var cat in categories)
+            {
+                <option value="@cat.Id" selected="@(selectedCat == cat.Id)">@cat.Name</option>
+            }
+        </select>
+        <select name="months" class="form-select w-auto">
+            <option value="3" selected="@(selectedMonths == 3)">Last 3 months</option>
+            <option value="6" selected="@(selectedMonths == 6)">Last 6 months</option>
+            <option value="12" selected="@(selectedMonths == 12)">Last 12 months</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Apply Filters</button>
+    </form>
+</div>
+
+<div class="alert alert-warning small mb-4">
+    <strong>Anonymized Public Data &amp; Demo Notice:</strong> @Model.DataNotice Personal consumer details, internal company notes, and private attachments are never exposed.
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value">@Model.TotalComplaints</span><span class="metric-label">Total Complaints</span></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value text-success">@Model.ResolvedComplaints</span><span class="metric-label">Resolved</span></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value text-primary">@Model.PendingComplaints</span><span class="metric-label">Pending</span></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value text-danger">@Model.EscalatedComplaints</span><span class="metric-label">Escalated</span></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value">@Model.SlaCompliancePercent.ToString("0.#")%</span><span class="metric-label">SLA Compliance</span></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="metric-card h-100"><span class="metric-value">@Model.AverageResolutionHours.ToString("0.#")h</span><span class="metric-label">Avg Resolution</span></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="portal-card h-100">
+            <h2 class="h5 mb-3">Monthly Complaint &amp; Resolution Trends</h2>
+            <canvas id="monthlyTrendsChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="portal-card h-100">
+            <h2 class="h5 mb-3">Complaints by Category</h2>
+            <canvas id="categoryDoughnutChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="portal-card h-100">
+            <h2 class="h5 mb-3">Company Resolution &amp; SLA Comparison</h2>
+            <canvas id="companyComparisonChart" height="150"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="portal-card h-100">
+            <h2 class="h5 mb-3">Complaint Status Breakdown</h2>
+            <canvas id="statusBreakdownChart" height="150"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="portal-card p-0 overflow-hidden h-100">
+            <div class="p-3 border-bottom"><h2 class="h5 mb-0">Company Performance Leaderboard</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Company</th><th>Cases</th><th>Resolved %</th><th>SLA %</th><th>Avg Hours</th><th>Rating</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.CompanyLeaderboard)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@c.CompanyName<div class="small text-secondary fw-normal">@c.Industry</div></td>
+                                <td>@c.TotalComplaints</td>
+                                <td>@c.ResolutionRatePercent.ToString("0.#")%</td>
+                                <td>@c.SlaCompliancePercent.ToString("0.#")%</td>
+                                <td>@c.AverageResolutionHours.ToString("0.#")h</td>
+                                <td>@(c.AverageRating > 0 ? $"{c.AverageRating:0.0} / 5" : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="portal-card p-0 overflow-hidden h-100">
+            <div class="p-3 border-bottom"><h2 class="h5 mb-0">Recent Product Defect Trends (60 Days)</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Product</th><th>Cases</th><th>Escalated</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.DefectTrends)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="fw-semibold">@d.ProductName</span>
+                                    @if (d.IsMedicalDevice)
+                                    {
+                                        <span class="badge text-bg-info ms-1">MedTech</span>
+                                    }
+                                    <div class="small text-secondary">@d.CompanyName · @d.CategoryName</div>
+                                </td>
+                                <td>@d.RecentComplaintCount</td>
+                                <td>@d.EscalatedCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script>
+        const trends = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyTrends, jsonOptions));
+        const categories = @Html.Raw(JsonSerializer.Serialize(Model.TopCategories, jsonOptions));
+        const companies = @Html.Raw(JsonSerializer.Serialize(Model.CompanyLeaderboard, jsonOptions));
+        const statuses = @Html.Raw(JsonSerializer.Serialize(Model.StatusBreakdown, jsonOptions));
+
+        new Chart(document.getElementById('monthlyTrendsChart'), {
+            type: 'line',
+            data: {
+                labels: trends.map(t => t.monthLabel),
+                datasets: [
+                    { label: 'Total Filed', data: trends.map(t => t.totalFiled), borderColor: '#2357d8', backgroundColor: 'rgba(35,87,216,0.12)', tension: 0.3, fill: true },
+                    { label: 'Resolved', data: trends.map(t => t.resolvedCount), borderColor: '#0e8d86', backgroundColor: 'rgba(14,141,134,0.12)', tension: 0.3, fill: true },
+                    { label: 'Escalated', data: trends.map(t => t.escalatedCount), borderColor: '#dc3545', tension: 0.3 }
+                ]
+            }
+        });
+
+        new Chart(document.getElementById('categoryDoughnutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: categories.map(c => c.categoryName),
+                datasets: [{
+                    data: categories.map(c => c.totalComplaints),
+                    backgroundColor: ['#2357d8', '#0e8d86', '#f59e0b', '#6366f1', '#ef4444', '#10b981']
+                }]
+            }
+        });
+
+        new Chart(document.getElementById('companyComparisonChart'), {
+            type: 'bar',
+            data: {
+                labels: companies.map(c => c.companyName),
+                datasets: [
+                    { label: 'Resolution %', data: companies.map(c => c.resolutionRatePercent), backgroundColor: '#0e8d86' },
+                    { label: 'SLA Compliance %', data: companies.map(c => c.slaCompliancePercent), backgroundColor: '#2357d8' }
+                ]
+            },
+            options: { scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+
+        new Chart(document.getElementById('statusBreakdownChart'), {
+            type: 'bar',
+            data: {
+                labels: statuses.map(s => s.status),
+                datasets: [{
+                    label: 'Complaints',
+                    data: statuses.map(s => s.count),
+                    backgroundColor: '#2357d8'
+                }]
+            }
+        });
+    </script>
+}

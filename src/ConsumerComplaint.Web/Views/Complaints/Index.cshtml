@@ -1,0 +1,76 @@
+@model ConsumerComplaint.Application.Common.PagedResult<ConsumerComplaint.Application.DTOs.ComplaintSummaryDto>
+@{
+    ViewData["Title"] = "My complaints";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+        <span class="eyebrow">YOUR CASE HISTORY</span>
+        <h1 class="h2 mt-2 mb-1">My complaints</h1>
+        <p class="text-secondary mb-0">Track company responses and next steps.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">New complaint</a>
+</div>
+
+<form method="get" class="portal-card mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label for="Search" class="form-label">Search</label>
+            <input id="Search" name="Search" value="@Context.Request.Query["Search"]" class="form-control" placeholder="Reference, product, or company" />
+        </div>
+        <div class="col-md-4">
+            <label for="Status" class="form-label">Status</label>
+            <select id="Status" name="Status" class="form-select" asp-items="Html.GetEnumSelectList<ConsumerComplaint.Domain.Enums.ComplaintStatus>()">
+                <option value="">All statuses</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-primary" type="submit">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="portal-card p-0 overflow-hidden">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="text-center p-5">
+            <h2 class="h5">No complaints found</h2>
+            <p class="text-secondary">When you submit a complaint, it will appear here.</p>
+            <a class="btn btn-primary" asp-action="Create">Submit your first complaint</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Reference</th><th>Issue</th><th>Company / product</th><th>Status</th><th>Priority</th><th>Due (UTC)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var complaint in Model.Items)
+                {
+                    var statusClass = complaint.Status.ToString().ToLowerInvariant();
+                    <tr>
+                        <td><span class="fw-semibold">@complaint.ReferenceNumber</span><div class="small text-secondary">@complaint.CreatedAtUtc.ToString("yyyy-MM-dd") UTC</div></td>
+                        <td>@complaint.Title</td>
+                        <td>@complaint.CompanyName<div class="small text-secondary">@complaint.ProductName</div></td>
+                        <td><span class="status-pill status-@statusClass">@complaint.Status</span></td>
+                        <td>@complaint.Priority</td>
+                        <td>@complaint.SlaDeadlineUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><a asp-action="Details" asp-route-id="@complaint.Id">View</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-4" aria-label="Complaint pages">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.HasPreviousPage ? "" : "disabled")"><a class="page-link" asp-route-page="@(Model.Page - 1)" asp-route-search="@Context.Request.Query["Search"]" asp-route-status="@Context.Request.Query["Status"]">Previous</a></li>
+            <li class="page-item disabled"><span class="page-link">Page @Model.Page of @Model.TotalPages</span></li>
+            <li class="page-item @(Model.HasNextPage ? "" : "disabled")"><a class="page-link" asp-route-page="@(Model.Page + 1)" asp-route-search="@Context.Request.Query["Search"]" asp-route-status="@Context.Request.Query["Status"]">Next</a></li>
+        </ul>
+    </nav>
+}

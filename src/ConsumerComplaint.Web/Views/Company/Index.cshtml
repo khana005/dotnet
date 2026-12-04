@@ -1,0 +1,40 @@
+@model ConsumerComplaint.Application.DTOs.CompanyDashboardDto
+@{
+    ViewData["Title"] = "Company dashboard";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div><span class="eyebrow">COMPANY WORKSPACE</span><h1 class="h2 mt-2 mb-1">@Model.CompanyName</h1><p class="text-secondary mb-0">Review cases, respond to consumers, and keep resolutions on schedule.</p></div>
+    <a class="btn btn-primary" asp-action="Cases">Open complaint queue</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.TotalAssigned</span><span class="metric-label">Total complaints</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.OpenComplaints</span><span class="metric-label">Open</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.OverdueComplaints</span><span class="metric-label">Overdue</span></div></div>
+    <div class="col-6 col-xl-3"><div class="metric-card h-100"><span class="metric-value">@Model.SlaCompliancePercent.ToString("0.#")%</span><span class="metric-label">SLA compliance</span></div></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="metric-card h-100"><span class="metric-value">@Model.EscalatedComplaints</span><span class="metric-label">Escalated</span></div></div>
+    <div class="col-md-4"><div class="metric-card h-100"><span class="metric-value">@Model.ResolvedComplaints</span><span class="metric-label">Resolved</span></div></div>
+    <div class="col-md-4"><div class="metric-card h-100"><span class="metric-value">@(Model.AverageFeedbackRating == 0 ? "—" : Model.AverageFeedbackRating.ToString("0.0") + " / 5")</span><span class="metric-label">Consumer rating</span></div></div>
+</div>
+
+<section class="portal-card p-0 overflow-hidden">
+    <div class="d-flex justify-content-between align-items-center p-3 border-bottom"><h2 class="h5 mb-0">Recent complaints</h2><a asp-action="Cases">View queue</a></div>
+    @if (Model.RecentComplaints.Count == 0)
+    {
+        <p class="p-4 text-secondary mb-0">No complaints have been received yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Reference</th><th>Consumer</th><th>Issue</th><th>Status</th><th>SLA deadline (UTC)</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var complaint in Model.RecentComplaints)
+            {
+                <tr><td class="fw-semibold">@complaint.ReferenceNumber</td><td>@complaint.ConsumerName</td><td>@complaint.Title</td><td><span class="status-pill status-@complaint.Status.ToString().ToLowerInvariant()">@complaint.Status</span></td><td>@complaint.SlaDeadlineUtc.ToString("yyyy-MM-dd HH:mm")</td><td><a asp-controller="Complaints" asp-action="Details" asp-route-id="@complaint.Id">Review</a></td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>

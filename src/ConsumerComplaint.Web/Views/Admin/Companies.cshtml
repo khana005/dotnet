@@ -1,0 +1,50 @@
+@model IReadOnlyList<ConsumerComplaint.Application.DTOs.CompanyPublicDto>
+@{
+    ViewData["Title"] = "Manage Companies";
+}
+
+<div class="mb-4">
+    <a class="small text-decoration-none" asp-action="Index">← Administration</a>
+    <h1 class="h2 mt-2 mb-1">Company Accounts &amp; Verification</h1>
+    <p class="text-secondary mb-0">Approve or revoke verification status for registered companies.</p>
+</div>
+
+<div class="portal-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Company</th><th>Reg #</th><th>Industry</th><th>Cases</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.Name<div class="small text-secondary fw-normal">@c.SupportEmail</div></td>
+                        <td>@c.RegistrationNumber</td>
+                        <td>@c.Industry</td>
+                        <td>@c.TotalComplaints (@c.ResolvedComplaints resolved)</td>
+                        <td>
+                            @if (c.IsVerified)
+                            {
+                                <span class="status-pill status-resolved">Verified</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-escalated">Pending Verification</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-action="VerifyCompany" method="post" class="d-inline">
+                                <input type="hidden" name="companyId" value="@c.Id" />
+                                <input type="hidden" name="isVerified" value="@(!c.IsVerified ? "true" : "false")" />
+                                <button type="submit" class="btn btn-sm @(c.IsVerified ? "btn-outline-danger" : "btn-primary")">
+                                    @(c.IsVerified ? "Revoke Verification" : "Approve & Verify")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

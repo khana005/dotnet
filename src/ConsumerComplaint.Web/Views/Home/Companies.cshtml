@@ -1,0 +1,64 @@
+@model IReadOnlyList<ConsumerComplaint.Application.DTOs.CompanyPublicDto>
+@{
+    ViewData["Title"] = "Verified Companies";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+    <div>
+        <span class="eyebrow">COMPANY DIRECTORY & LEADERBOARD</span>
+        <h1 class="h2 mt-2 mb-1">Verified Companies</h1>
+        <p class="text-secondary mb-0">Transparent complaint resolution rates, SLA compliance, and consumer feedback ratings.</p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search company or industry" />
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </form>
+</div>
+
+<div class="alert alert-info small mb-4">
+    <strong>Demonstration Notice:</strong> Seeded demo companies and sample metrics are labeled for showcase purposes.
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="portal-card text-center py-5 text-secondary">No verified companies match your search.</div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var company in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="portal-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h2 class="h5 mb-0">@company.Name</h2>
+                            <span class="status-pill status-resolved">Verified</span>
+                        </div>
+                        <div class="small text-secondary mb-2">@company.Industry · @company.HeadquartersCity</div>
+                        <p class="small text-secondary">@company.Description</p>
+                    </div>
+                    <div class="border-top pt-3 mt-2">
+                        <div class="row text-center g-2">
+                            <div class="col-4">
+                                <div class="fw-bold">@company.TotalComplaints</div>
+                                <div class="small text-secondary">Cases</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-success">@company.ResolutionRatePercent.ToString("0.#")%</div>
+                                <div class="small text-secondary">Resolved</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-primary">@company.SlaCompliancePercent.ToString("0.#")%</div>
+                                <div class="small text-secondary">SLA Met</div>
+                            </div>
+                        </div>
+                        <div class="small text-secondary text-center mt-2">
+                            Rating: @(company.AverageRating > 0 ? $"{company.AverageRating:0.0} / 5" : "No ratings yet")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

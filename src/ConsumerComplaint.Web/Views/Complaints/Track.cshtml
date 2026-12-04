@@ -1,0 +1,55 @@
+@model ConsumerComplaint.Web.Models.ComplaintTrackViewModel
+@{
+    ViewData["Title"] = "Track a complaint";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="portal-card p-4 p-lg-5 mb-4">
+            <span class="eyebrow">STATUS LOOKUP</span>
+            <h1 class="h2 mt-2">Track a complaint</h1>
+            <p class="text-secondary">Enter the reference number from your acknowledgement. Public tracking does not display personal details or private messages.</p>
+            <form asp-action="Track" method="post" class="row g-2">
+                <div class="col-sm-9">
+                    <label asp-for="ReferenceNumber" class="visually-hidden">Complaint reference</label>
+                    <input asp-for="ReferenceNumber" class="form-control form-control-lg" placeholder="e.g. CMP-2026-000101" />
+                    <span asp-validation-for="ReferenceNumber" class="text-danger"></span>
+                </div>
+                <div class="col-sm-3 d-grid"><button class="btn btn-primary btn-lg" type="submit">Track</button></div>
+            </form>
+        </div>
+
+        @if (Model.Searched && Model.Complaint is null)
+        {
+            <div class="alert alert-warning">We couldn't find a complaint with that reference number. Check it and try again.</div>
+        }
+        @if (Model.Complaint is not null)
+        {
+            <div class="portal-card">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div><span class="eyebrow">@Model.Complaint.ReferenceNumber</span><h2 class="h4 mt-2">@Model.Complaint.Title</h2></div>
+                    <span class="status-pill status-@Model.Complaint.Status.ToString().ToLowerInvariant()">@Model.Complaint.Status</span>
+                </div>
+                <div class="row g-3 text-secondary border-top border-bottom py-3 my-3">
+                    <div class="col-sm-4"><small>Company</small><div class="text-dark">@Model.Complaint.CompanyName</div></div>
+                    <div class="col-sm-4"><small>Category</small><div class="text-dark">@Model.Complaint.CategoryName</div></div>
+                    <div class="col-sm-4"><small>Priority</small><div class="text-dark">@Model.Complaint.Priority</div></div>
+                    <div class="col-sm-6"><small>Submitted (UTC)</small><div class="text-dark">@Model.Complaint.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</div></div>
+                    <div class="col-sm-6"><small>SLA deadline (UTC)</small><div class="text-dark">@Model.Complaint.SlaDeadlineUtc.ToString("yyyy-MM-dd HH:mm")</div></div>
+                </div>
+                <h3 class="h5 mb-3">Status history</h3>
+                @foreach (var item in Model.Complaint.Timeline)
+                {
+                    <div class="timeline-item">
+                        <div class="fw-semibold">@item.ToStatus</div>
+                        <div class="small text-secondary">@item.ChangedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC · @item.ActorRole</div>
+                        @if (!string.IsNullOrWhiteSpace(item.Comments))
+                        {
+                            <div class="mt-1">@item.Comments</div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

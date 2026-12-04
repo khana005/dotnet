@@ -1,0 +1,103 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Resolve</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ConsumerComplaint.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg portal-nav">
+            <div class="container">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index"><span class="brand-mark">R</span> Resolve</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#portalNavigation" aria-controls="portalNavigation" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="portalNavigation">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        @if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.Consumer))
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Complaints" asp-action="Create">File Complaint</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Complaints" asp-action="Index">My Complaints</a></li>
+                        }
+                        else if (User.Identity?.IsAuthenticated != true)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Complaints" asp-action="Create">File Complaint</a></li>
+                        }
+                        <li class="nav-item"><a class="nav-link" asp-controller="Complaints" asp-action="Track">Track Complaint</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Companies">Companies</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Analytics">Analytics</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">About</a></li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Notifications" asp-action="Index">Notifications</a></li>
+                        }
+                        @if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.CompanyRepresentative))
+                        {
+                            <li class="nav-item"><a class="nav-link fw-semibold text-primary" asp-controller="Company" asp-action="Index">Company Portal</a></li>
+                        }
+                        @if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.Admin))
+                        {
+                            <li class="nav-item"><a class="nav-link fw-semibold text-primary" asp-controller="Admin" asp-action="Index">Admin</a></li>
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole(ConsumerComplaint.Domain.Enums.UserRoles.Consumer))
+                            {
+                                <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Profile">Profile</a>
+                            }
+                            <span class="small text-secondary d-none d-xl-inline">@User.Identity.Name</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button class="btn btn-outline-secondary btn-sm" type="submit">Sign out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-link" asp-controller="Account" asp-action="Login">Login</a>
+                            <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Register</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main class="container py-4 py-lg-5">
+        @if (TempData["Success"] is string success)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">@success<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">@error<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+        }
+        @RenderBody()
+    </main>
+    <footer class="portal-footer">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <span>Resolve · Consumer Complaint &amp; Product Feedback Portal (Demo Showcase)</span>
+            <div class="d-flex flex-wrap gap-3">
+                <a asp-controller="Home" asp-action="Companies">Companies</a>
+                <a asp-controller="Home" asp-action="Analytics">Analytics</a>
+                <a asp-controller="Home" asp-action="About">About</a>
+                <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                @if (HostEnv.IsDevelopment() || Config.GetValue<bool>("Swagger:EnabledInProduction"))
+                {
+                    <a href="/swagger" target="_blank">API Docs</a>
+                }
+            </div>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

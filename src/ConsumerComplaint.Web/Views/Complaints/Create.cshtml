@@ -1,0 +1,149 @@
+@model ConsumerComplaint.Web.Models.ComplaintCreateViewModel
+@{
+    ViewData["Title"] = "Submit a complaint";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <div class="mb-4">
+            <span class="eyebrow">WE'RE HERE TO HELP</span>
+            <h1 class="h2 mt-2 mb-1">Submit a complaint</h1>
+            <p class="text-secondary mb-0">Provide clear details so the company can investigate. Fields marked with * are required.</p>
+        </div>
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="portal-card p-4 p-lg-5">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <h2 class="h5 mb-3">Product or service</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="CompanyId" class="form-label">Company *</label>
+                    <select asp-for="CompanyId" class="form-select" id="companySelect">
+                        <option value="">Choose a verified company</option>
+                        @foreach (var company in Model.Companies)
+                        {
+                            <option value="@company.Id">@company.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CompanyId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ProductId" class="form-label">Product or service *</label>
+                    <select asp-for="ProductId" class="form-select" id="productSelect" disabled>
+                        <option value="">Choose a company first</option>
+                    </select>
+                    <span asp-validation-for="ProductId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CategoryId" class="form-label">Complaint category *</label>
+                    <select asp-for="CategoryId" class="form-select" id="categorySelect">
+                        <option value="">Choose a category</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id" data-medtech="@category.IsMedTechCategory.ToString().ToLowerInvariant()">@category.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Priority" class="form-label">Priority</label>
+                    <select asp-for="Priority" class="form-select" asp-items="Html.GetEnumSelectList<ConsumerComplaint.Domain.Enums.ComplaintPriority>()"></select>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+            <h2 class="h5 mb-3">Describe the issue</h2>
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label">Short summary *</label>
+                <input asp-for="Title" class="form-control" maxlength="180" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">What happened? *</label>
+                <textarea asp-for="Description" class="form-control" rows="6" maxlength="4000" placeholder="Include dates, steps taken, and the outcome you are seeking."></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <hr class="my-4" />
+            <h2 class="h5 mb-3">Purchase details <span class="text-secondary fw-normal">(optional)</span></h2>
+            <div class="row g-3">
+                <div class="col-md-4"><label asp-for="PurchaseDate" class="form-label">Purchase date</label><input asp-for="PurchaseDate" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="PurchaseAmount" class="form-label">Amount</label><input asp-for="PurchaseAmount" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="InvoiceNumber" class="form-label">Invoice number</label><input asp-for="InvoiceNumber" class="form-control" /></div>
+            </div>
+
+            <div id="medTechSection" class="mt-4 p-3 rounded border bg-light" style="display:none;">
+                <h2 class="h6 mb-1">Medical Device Quality Monitoring <span class="badge text-bg-info ms-1">MedTech</span></h2>
+                <p class="small text-secondary mb-3">For internal product quality tracking only. Does not replace mandatory regulatory device reporting.</p>
+                <div class="row g-3">
+                    <div class="col-md-4"><label asp-for="DeviceModel" class="form-label">Device model</label><input asp-for="DeviceModel" class="form-control" /></div>
+                    <div class="col-md-4"><label asp-for="BatchLotNumber" class="form-label">Batch / Lot number</label><input asp-for="BatchLotNumber" class="form-control" /></div>
+                    <div class="col-md-4"><label asp-for="ManufacturerName" class="form-label">Manufacturer</label><input asp-for="ManufacturerName" class="form-control" /></div>
+                    <div class="col-md-4">
+                        <label asp-for="IncidentSeverity" class="form-label">Incident severity</label>
+                        <select asp-for="IncidentSeverity" class="form-select" asp-items="Html.GetEnumSelectList<ConsumerComplaint.Domain.Enums.IncidentSeverity>()"></select>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+            <div class="mb-4">
+                <label asp-for="Attachments" class="form-label">Supporting files <span class="text-secondary">(up to 5 files, 10 MB each)</span></label>
+                <input asp-for="Attachments" type="file" class="form-control" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4" />
+                <div class="form-text">Accepted: PDF, PNG, JPG, WEBP, MP4. Files are stored privately.</div>
+                <span asp-validation-for="Attachments" class="text-danger"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary btn-lg" type="submit">Submit complaint</button>
+                <a class="btn btn-outline-secondary btn-lg" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const companySelect = document.getElementById("companySelect");
+        const productSelect = document.getElementById("productSelect");
+        const selectedProductId = "@Model.ProductId";
+
+        async function loadProducts() {
+            const companyId = companySelect.value;
+            productSelect.replaceChildren(new Option(companyId ? "Loading products..." : "Choose a company first", ""));
+            productSelect.disabled = !companyId;
+            if (!companyId) return;
+
+            try {
+                const response = await fetch(`/api/v1/companies/${encodeURIComponent(companyId)}/products`);
+                if (!response.ok) throw new Error("Products could not be loaded.");
+                const result = await response.json();
+                productSelect.replaceChildren(new Option("Choose a product or service", ""));
+                for (const product of result.data ?? []) {
+                    const option = new Option(`${product.name} (${product.skuOrModel})`, product.id);
+                    option.selected = String(product.id) === selectedProductId;
+                    productSelect.add(option);
+                }
+                productSelect.disabled = false;
+                if (productSelect.options.length === 1) {
+                    productSelect.replaceChildren(new Option("No active products are available", ""));
+                    productSelect.disabled = true;
+                }
+            } catch {
+                productSelect.replaceChildren(new Option("Unable to load products; please retry.", ""));
+                productSelect.disabled = true;
+            }
+        }
+
+        companySelect.addEventListener("change", loadProducts);
+        if (companySelect.value) loadProducts();
+
+        const categorySelect = document.getElementById("categorySelect");
+        const medTechSection = document.getElementById("medTechSection");
+        function toggleMedTech() {
+            const opt = categorySelect?.options[categorySelect.selectedIndex];
+            const isMedTech = opt?.getAttribute("data-medtech") === "true";
+            if (medTechSection) medTechSection.style.display = isMedTech ? "block" : "none";
+        }
+        categorySelect?.addEventListener("change", toggleMedTech);
+        toggleMedTech();
+    </script>
+}

@@ -1,0 +1,46 @@
+@model IReadOnlyList<ConsumerComplaint.Application.DTOs.SlaPolicyDto>
+@{
+    ViewData["Title"] = "SLA Policies";
+}
+
+<div class="mb-4">
+    <a class="small text-decoration-none" asp-action="Index">← Administration</a>
+    <h1 class="h2 mt-2 mb-1">Configurable SLA Policies</h1>
+    <p class="text-secondary mb-0">Configure resolution hours, warning thresholds, and escalation intervals (demo defaults, not statutory mandates).</p>
+</div>
+
+<div class="row g-4">
+    @foreach (var policy in Model)
+    {
+        <div class="col-md-6">
+            <form asp-action="UpdateSlaPolicy" method="post" class="portal-card">
+                <input type="hidden" name="id" value="@policy.Id" />
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">@policy.Name</h2>
+                    <span class="status-pill">@policy.Priority</span>
+                </div>
+                <p class="small text-secondary">@policy.Description</p>
+                <div class="row g-3">
+                    <div class="col-4">
+                        <label class="form-label small">Resolution (Hours)</label>
+                        <input type="number" name="ResolutionHours" value="@policy.ResolutionHours" min="1" max="720" class="form-control" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small">Warning (%)</label>
+                        <input type="number" name="WarningThresholdPercent" value="@policy.WarningThresholdPercent" min="10" max="95" class="form-control" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small">Escalate Every (h)</label>
+                        <input type="number" name="EscalationIntervalHours" value="@policy.EscalationIntervalHours" min="1" max="240" class="form-control" required />
+                    </div>
+                </div>
+                <div class="form-check mt-3 mb-3">
+                    <input type="checkbox" class="form-check-input" name="IsActive" value="true" id="active_@policy.Id" checked="@policy.IsActive" />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <label class="form-check-label small" for="active_@policy.Id">Policy Active</label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save Policy</button>
+            </form>
+        </div>
+    }
+</div>
